@@ -4,32 +4,70 @@ An adaptive PDF reader that watches reading behavior (time on a paragraph, revis
 selections, highlights, searches), estimates difficulty with a transparent weighted score, and offers
 optional help beside the paragraph. A "Why?" button shows which behaviors triggered a cue.
 
-## Run it
-You need Node.js 18 or newer (https://nodejs.org).
+**Repository:** https://github.com/ninja941/readsense-hci-project
 
-    cd ReadSense_local
-    node server.js
+## Quick start
+
+You need [Node.js 18 or newer](https://nodejs.org).
+
+```bash
+git clone https://github.com/ninja941/readsense-hci-project.git
+cd readsense-hci-project
+node server.js
+```
 
 Then open http://localhost:8765 and click **Open PDF** (try `public/sample_paper.pdf`).
 Everything works offline; pdf.js is bundled in `public/vendor/`.
 
 ## Turn on the AI assistant (optional)
+
 Without a key, the assistant uses a small local rule-based fallback (a glossary of ~50 terms plus
 extractive summaries). With a key, Simplify / Summary / Define terms / Clarify are written by an LLM
-using the paper's text as context. The easiest option is to paste your key after `OPENAI_API_KEY=` in
-the local `.env` file, then start (or restart) the server. That file is ignored by Git. You can also
-provide an OpenAI (GPT) key or an Anthropic (Claude) key through the shell:
+using the paper's text as context.
 
-    export OPENAI_API_KEY=sk-...               # Mac/Linux, GPT
-    node server.js
+### Gemini (recommended)
 
-Windows PowerShell:  `$env:OPENAI_API_KEY="sk-..."; node server.js`
+Create or edit a local `.env` file in the project folder:
 
-Optional: `OPENAI_MODEL` (default `gpt-6.2-sol`), `PORT` (default 8765). Anthropic also works:
-`ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`). If both keys are set, OpenAI is
-used; set `PROVIDER=anthropic` to force Claude. The key stays on your machine: the server listens on
-127.0.0.1 only and forwards requests to the provider. When you click an assistant button, the selected
-passage and the start of the paper are sent to that provider.
+```env
+GEMINI_API_KEY=your-gemini-api-key
+PROVIDER=gemini
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+Restart the server after saving the file. The `.env` file is ignored by Git, so never paste keys into
+source code or commit them.
+
+### Other supported providers
+
+OpenAI:
+
+```env
+OPENAI_API_KEY=your-openai-api-key
+PROVIDER=openai
+OPENAI_MODEL=gpt-6.2-sol
+```
+
+Anthropic:
+
+```env
+ANTHROPIC_API_KEY=your-anthropic-api-key
+PROVIDER=anthropic
+ANTHROPIC_MODEL=claude-sonnet-5-5
+```
+
+`PORT` defaults to `8765`. The server listens only on `127.0.0.1`. When you click an assistant button,
+the selected passage and the beginning of the paper are sent to the chosen provider.
+
+## Quick cue-card demo
+
+1. Open `public/sample_paper.pdf`.
+2. Set **Sensitivity** all the way right.
+3. In one paragraph, select a few words and click **Highlight**.
+4. Select different words in the same paragraph and wait about one second.
+
+The cue card should appear beside that paragraph. If a cue appeared recently, wait for its 30-second
+cooldown; if you dismissed a cue on that paragraph, use another paragraph.
 
 ## Files
 - `server.js`       tiny dependency-free server and API proxy
@@ -73,7 +111,7 @@ The app is one file. Main parts, in order:
 - **Scoring:** `signals`, `evalB`, `thr` compute the weighted score and decide whether to show the cue.
 - **Layout and cue:** `layout` places the cue card in the margin (wide window) or above the paragraph (narrow window); `dismiss`, `cueFb` handle × and "Useful / Not needed".
 - **Explainability:** `whyHtml` builds the "Why was this flagged?" breakdown.
-- **Assistant:** `run` and the `TASK` prompts call Claude (through `/api/explain` locally); `simplify`, `summary`, `terms` are the local fallback.
+- **Assistant:** `run` and the `TASK` prompts call the selected AI provider through `/api/explain`; `simplify`, `summary`, `terms` are the local fallback.
 - **Dashboard and log:** `dash`, `meter`, and the session-log button (JSON of sections, assists, and timestamped events).
 
-`server.js` serves `public/` and forwards assistant requests to the Anthropic API using your key.
+`server.js` serves `public/` and forwards assistant requests to Gemini, OpenAI, or Anthropic using a local API key.
